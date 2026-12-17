@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #246A49
+skinparam sequenceMessageAlign center
+title RetailFlow - roles and application use cases
+left to right direction
+actor Manager as manager
+actor Employee as employee
+rectangle RetailFlow {
+ usecase "Sign in / sign out" as login
+ usecase "View task counts and filters" as dashboard
+ usecase "Create / edit / assign TODO tasks" as manage
+ usecase "Edit active task details" as active
+ usecase "Delete TODO task" as delete
+ usecase "Export filtered task CSV" as report
+ usecase "View immutable activity" as history
+ usecase "View own tasks" as own
+ usecase "Start assigned task" as start
+ usecase "Complete active task" as complete
+ usecase "Receive personal notifications\nand mark read" as inbox
+}
+manager --> login
+employee --> login
+manager --> dashboard
+manager --> manage
+manager --> active
+manager --> delete
+manager --> report
+manager --> history
+employee --> own
+employee --> start
+employee --> complete
+manager --> inbox
+employee --> inbox
+legend bottom
+ Manager and employee identities are predefined in Auth.
+ Authorization is enforced by each REST service.
+endlegend
+@enduml

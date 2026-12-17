@@ -1,0 +1,31 @@
+@startuml
+!define RELATIVE_INCLUDE true
+!include ../../.local/diagram-tools/c4-v2.14.0/C4_Component.puml
+title RetailFlow - C4 Task Service components
+Container_Boundary(task, "Task Service / either replica") {
+ Component(security, "SecurityConfig + InstanceHeader", "Spring Security", "RS256 validation and instance response header")
+ Component(controller, "TaskController", "MVC", "Task CRUD, transitions and report")
+ Component(service, "TaskService", "Transactional service", "Ownership, state rules, version checking")
+ Component(repository, "TaskRepository / Task", "JPA", "Flyway-owned tasks and optimistic locking")
+ Component(employee, "EmployeeClient", "RestClient", "Validate assignee using manager JWT")
+ Component(publisher, "EventPublisher", "AFTER_COMMIT listener", "Independent Kafka and Rabbit attempts, confirms and logs")
+ Component(report, "ReportService", "RestClient", "CSV HTTP call with connect/read timeout")
+}
+Container_Ext(auth,"Auth Service","Spring Boot")
+ContainerDb_Ext(db,"Task DB","PostgreSQL")
+ContainerQueue_Ext(rabbit,"RabbitMQ","AMQP")
+ContainerQueue_Ext(kafka,"Kafka","KRaft")
+Container_Ext(faas,"Nuclio CSV function","Python 3.12")
+Rel(security,controller,"Authenticated JWT principal")
+Rel(controller,service,"Validated DTOs")
+Rel(controller,report,"Filtered tasks for manager CSV")
+Rel(service,repository,"Read / mutate / flush")
+Rel(repository,db,"SQL")
+Rel(service,employee,"Resolve assignee")
+Rel(employee,auth,"Bearer REST")
+Rel(service,publisher,"Internal event in transaction; listener runs AFTER_COMMIT")
+Rel(publisher,rabbit,"Notification command")
+Rel(publisher,kafka,"Task event snapshot")
+Rel(report,faas,"HTTP JSON -> CSV")
+SHOW_LEGEND()
+@enduml

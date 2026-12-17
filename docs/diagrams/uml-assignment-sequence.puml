@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #246A49
+skinparam sequenceMessageAlign center
+title RetailFlow - assign or reassign a TODO task
+actor Alex
+participant "Tasks MFE" as ui
+participant Nginx
+participant "Task replica" as task
+participant "Auth Service" as auth
+database "Task DB" as db
+queue RabbitMQ
+participant "Notification Service" as notification
+database "Notification DB" as inbox
+participant "Maria shell / STOMP" as maria
+queue Kafka
+participant "Activity Service" as activity
+Alex -> ui : choose Maria and save
+ui -> Nginx : PUT /api/tasks/{id}\nBearer JWT + expected version
+Nginx -> task : round-robin route
+task -> auth : GET /api/employees/{id}\nforward manager bearer
+auth --> task : employee DTO
+task -> db : check version, update assignee, flush
+task -> task : publish internal CommittedTaskEvent\nwhile transaction is active
+task -> db : commit transaction
+db --> task : committed
+task -> task : EventPublisher.afterCommit listener executes
+task -> Kafka : TASK_ASSIGNED keyed by taskId
+task -> RabbitMQ : persistent notification.create\nwait for confirm / inspect return
+task --> ui : 200 task DTO + X-Instance-Id
+RabbitMQ -> notification : deliver command
+notification -> inbox : insert ON CONFLICT DO NOTHING; commit
+inbox --> notification : saved or duplicate
+notification -> maria : personal push only when newly saved
+notification --> RabbitMQ : AUTO ACK after method returns
+maria -> Nginx : refetch tasks with active filters and totals\nusing current bearer token
+Nginx -> task : authenticated GET /api/tasks
+task --> maria : updated own tasks and counts
+Kafka -> activity : TASK_ASSIGNED
+activity -> activity : persist eventId once, then offset advances
+note over task,RabbitMQ
+After-commit publication is not atomic with DB.
+Failures are logged by ID; committed task remains saved.
+end note
+@enduml

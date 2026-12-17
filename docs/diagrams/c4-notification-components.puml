@@ -1,0 +1,26 @@
+@startuml
+!define RELATIVE_INCLUDE true
+!include ../../.local/diagram-tools/c4-v2.14.0/C4_Component.puml
+title RetailFlow - C4 Notification Service components
+Container_Boundary(notification,"Notification Service / one replica") {
+ Component(consumer,"NotificationConsumer","Rabbit listener","Validate JSON; invoke transactional persistence; ACK on return")
+ Component(service,"NotificationService","Transactional service","INSERT ON CONFLICT; own-user inbox / mark read")
+ Component(repository,"NotificationRepository / JdbcTemplate","JPA + JDBC","Unique messageId and recipient filter")
+ Component(controller,"NotificationController","MVC / JWT","Own notifications only")
+ Component(ws,"WebSocketConfig + SessionGuard","STOMP","JWT CONNECT, exact subscription, server expiry close")
+ Component(push,"SimpMessagingTemplate","Simple broker","Personal best-effort push after commit")
+}
+ContainerQueue_Ext(rabbit,"RabbitMQ","Durable queue + DLQ")
+ContainerDb_Ext(db,"Notification DB","PostgreSQL")
+Person(user,"Authenticated employee or manager")
+Rel(rabbit,consumer,"Deliver JSON, max three attempts")
+Rel(consumer,service,"Persist / deduplicate")
+Rel(service,repository,"Read / write")
+Rel(repository,db,"Own credential")
+Rel(controller,service,"Stable JWT user ID")
+Rel(consumer,push,"Only when newly saved")
+Rel(push,ws,"Resolve /user destination")
+Rel(user,ws,"CONNECT bearer; subscribe personal inbox")
+Rel(user,controller,"Reconcile missed pushes via REST")
+SHOW_LEGEND()
+@enduml

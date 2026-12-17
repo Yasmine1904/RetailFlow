@@ -1,0 +1,50 @@
+@startuml
+!define RELATIVE_INCLUDE true
+!include ../../.local/diagram-tools/c4-v2.14.0/C4_Deployment.puml
+title RetailFlow - C4 local deployment
+Deployment_Node(host,"Windows / macOS / Linux workstation","Docker Desktop / Linux engine") {
+ Deployment_Node(network,"retailflow bridge network","Explicit localhost app/management ports; function internal only") {
+  Deployment_Node(gateway,"nginx","localhost:8080") {
+   Container(nginx,"Nginx","1.28.0","Reverse proxy and round-robin")
+  }
+  Deployment_Node(frontend,"Three independent containers","Static Nginx servers") {
+   Container(shell,"Shell","React","Authentication and notifications")
+   Container(tasksui,"Tasks MFE","Federation remote","Task management")
+   Container(activityui,"Activity MFE","Federation remote","Manager activity")
+  }
+  Deployment_Node(java,"Five JVM containers","Java 21 / small heaps") {
+   Container(auth,"Auth Service","Spring Boot","Private key mounted here only")
+   Container(task1,"Task replica 1","Spring Boot","INSTANCE_ID task-1")
+   Container(task2,"Task replica 2","Spring Boot","INSTANCE_ID task-2")
+   Container(notification,"Notification Service","Spring Boot","One STOMP replica")
+   Container(activity,"Activity Service","Spring Boot","One Kafka consumer")
+  }
+  Deployment_Node(data,"Three stateful containers","Each mounts one persistent named volume") {
+   ContainerDb(postgres,"PostgreSQL 17","Four logical DBs / four roles","Mount: postgres-data; each DB owns its schema")
+   ContainerQueue(rabbit,"RabbitMQ","Management localhost:15672","Queue + DLQ; mount: rabbit-data")
+   ContainerQueue(kafka,"Kafka KRaft","Single node / 256 MiB heap","Topic + DLT; mount: kafka-data")
+  }
+  Deployment_Node(serverless,"Nuclio local platform","Docker socket access") {
+   Container(dashboard,"Dashboard 1.16.9","localhost:8070","Owns function lifecycle; may create auxiliary storage")
+   Container(function,"retailflow-csv","Python 3.12 / one worker","Nuclio-managed independent function")
+  }
+ }
+}
+Rel(nginx,task1,"Round-robin")
+Rel(nginx,task2,"Round-robin")
+Rel(nginx,shell,"Shell assets")
+Rel(nginx,tasksui,"Task remote assets")
+Rel(nginx,activityui,"Activity remote assets")
+Rel(nginx,auth,"Auth / employees API")
+Rel(nginx,notification,"Personal inbox / STOMP")
+Rel(nginx,activity,"Activity API")
+Rel(task1,postgres,"Task DB")
+Rel(task2,postgres,"Same Task DB")
+Rel(auth,postgres,"Auth logical DB")
+Rel(notification,postgres,"Notification logical DB")
+Rel(activity,postgres,"Activity logical DB")
+Rel(dashboard,function,"Build / deploy")
+Rel(task1,function,"Internal DNS / HTTP")
+Rel(task2,function,"Internal DNS / HTTP")
+SHOW_LEGEND()
+@enduml

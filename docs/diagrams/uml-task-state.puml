@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #246A49
+skinparam sequenceMessageAlign center
+title RetailFlow - task state machine
+[*] --> TODO : manager creates (optional employee assignment)
+TODO --> IN_PROGRESS : assigned employee starts\ncorrect optimistic version required
+IN_PROGRESS --> COMPLETED : same employee completes\nset completedAt UTC
+TODO --> [*] : manager deletes\nretain Kafka activity
+note right of TODO
+ Manager can edit details and assign/reassign.
+ Same assignee does not notify again.
+ Unassigned task cannot be started.
+end note
+note right of IN_PROGRESS
+ Manager can edit title, description,
+ category, priority and due date.
+ No reassign, delete or reverse transition.
+end note
+note right of COMPLETED
+ Immutable through task API.
+ No edit, delete or reverse transition.
+end note
+legend bottom
+ All mutations require authenticated role/ownership and an expected version,
+ except task creation. JPA @Version detects concurrent writes.
+endlegend
+@enduml

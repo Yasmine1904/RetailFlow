@@ -1,0 +1,11 @@
+@startuml
+!define RELATIVE_INCLUDE true
+!include ../../.local/diagram-tools/c4-v2.14.0/C4_Context.puml
+title RetailFlow - C4 system context
+Person(manager, "Alex / manager", "Organizes store work and reviews progress")
+Person(employee, "Maria, Andrei, Elena / employees", "Work only on their assigned tasks")
+System(retailflow, "RetailFlow", "Local single-supermarket task workspace")
+Rel(manager, retailflow, "Manage tasks, export CSV, read activity and notifications", "HTTP / browser")
+Rel(employee, retailflow, "Start and complete own tasks; receive personal notifications", "HTTP / WebSocket")
+SHOW_LEGEND()
+@enduml

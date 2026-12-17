@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #246A49
+skinparam sequenceMessageAlign center
+title RetailFlow - complete work and notify the manager
+actor Maria
+participant "Tasks MFE" as ui
+participant "Nginx / Task replica" as task
+database "Task DB" as db
+queue RabbitMQ
+participant "Notification Service" as notifications
+database "Notification DB" as inbox
+participant "Alex shell" as alex
+queue Kafka
+participant "Activity Service" as activity
+database "Activity DB" as history
+Maria -> ui : Complete task
+ui -> task : PATCH /api/tasks/{id}/status\nIN_PROGRESS -> COMPLETED + version + JWT
+task -> task : verify employee ownership and transition
+task -> db : set completedAt UTC; flush @Version
+task -> task : publish internal CommittedTaskEvent\nwhile transaction is active
+task -> db : commit transaction
+db --> task : committed
+task -> task : EventPublisher.afterCommit listener executes
+task -> Kafka : TASK_COMPLETED + snapshot + actor
+task -> RabbitMQ : command to task.createdBy
+task --> ui : 200 updated task
+RabbitMQ -> notifications : deliver persistent message
+notifications -> inbox : deduplicate and commit
+notifications -> alex : /user/queue/notifications
+notifications --> RabbitMQ : ACK after commit
+alex -> task : refetch task list and totals\ncurrent filters and bearer token
+task --> alex : updated tasks and counts
+Kafka -> activity : event delivery
+activity -> history : insert once by eventId; commit
+activity --> Kafka : offset advances after listener return
+note over alex
+Offline users recover persisted notifications
+through REST on reconnect.
+end note
+@enduml

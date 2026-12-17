@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #246A49
+skinparam sequenceMessageAlign center
+title RetailFlow - domain classes and ownership
+package "Auth Service / auth DB" {
+ class UserAccount {
+  UUID id
+  String username
+  String displayName
+  String passwordHash
+  String role
+ }
+ class AuthService {
+  login(Login): Token
+  employee(UUID): Employee
+ }
+ AuthService --> UserAccount
+}
+package "Task Service / task DB" {
+ class Task {
+  UUID id
+  String title
+  String description
+  Category category
+  Priority priority
+  Status status
+  UUID assignedTo
+  UUID createdBy
+  Instant createdAt
+  Instant updatedAt
+  Instant dueDate
+  Instant completedAt
+  long version
+ }
+ class TaskService {
+  create(Write, Jwt): View
+  update(UUID, Write, Jwt): View
+  transition(UUID, Transition, Jwt): View
+  delete(UUID, long, Jwt)
+ }
+ class CommittedTaskEvent <<record>>
+ TaskService --> Task
+ TaskService ..> CommittedTaskEvent : publishes inside transaction
+}
+package "Notification Service / notification DB" {
+ class Notification {
+  UUID id
+  UUID messageId <<unique>>
+  UUID recipientId
+  UUID taskId
+  String message
+  Instant createdAt
+  Instant processedAt
+  Instant readAt
+ }
+}
+package "Activity Service / activity DB" {
+ class Activity {
+  UUID eventId <<unique>>
+  UUID taskId
+  UUID actorId
+  String actor
+  String type
+  String title
+  String details
+  Instant timestamp
+  Instant processedAt
+ }
+}
+Task ..> UserAccount : employee validation over REST
+Task ..> Notification : command via RabbitMQ after commit
+Task ..> Activity : event via Kafka after commit
+legend bottom
+ Dashed links are contracts, not Java dependencies or database foreign keys.
+ Each service has its own executable artifact and database credential.
+endlegend
+@enduml

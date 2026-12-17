@@ -1,0 +1,50 @@
+@startuml
+!define RELATIVE_INCLUDE true
+!include ../../.local/diagram-tools/c4-v2.14.0/C4_Container.puml
+title RetailFlow - C4 containers and logical databases
+Person(user, "Manager / employee")
+System_Boundary(system, "RetailFlow / local Docker") {
+ Container(nginx, "Nginx", "Nginx", "Same-origin routing; task round-robin")
+ Container(shell, "Shell", "React + TS", "Login, roles, inbox, STOMP")
+ Container(tasksui, "Tasks MFE", "React + Vite federation", "Runtime remote")
+ Container(activityui, "Activity MFE", "React + Vite federation", "Manager runtime remote")
+ Container(auth, "Auth Service", "Spring Boot / Java 21", "Users and RS256 signing")
+ Container(tasks, "Task Service x2", "Spring Boot / Java 21", "Task rules, broker producer, FaaS client")
+ Container(notifications, "Notification Service", "Spring Boot / Java 21", "Rabbit consumer, inbox, STOMP")
+ Container(activity, "Activity Service", "Spring Boot / Java 21", "Kafka consumer and read-only history")
+ ContainerQueue(rabbit, "RabbitMQ", "Direct exchange + queue + DLQ", "Persistent personal commands")
+ ContainerQueue(kafka, "Kafka KRaft", "Task topic + DLT", "Retained immutable task events")
+ Container(faas, "retailflow-csv", "Nuclio Python 3.12", "Independent FaaS container")
+ ContainerDb(authdb, "Auth DB", "PostgreSQL 17", "Users; auth credential")
+ ContainerDb(taskdb, "Task DB", "PostgreSQL 17", "Tasks; shared by task replicas")
+ ContainerDb(notificationdb, "Notification DB", "PostgreSQL 17", "Deduplicated notifications")
+ ContainerDb(activitydb, "Activity DB", "PostgreSQL 17", "Deduplicated event snapshots")
+}
+Rel(user, nginx, "HTML, remote assets, REST and WebSocket", "localhost:8080")
+Rel(nginx, shell, "/ (shell assets)")
+Rel(nginx, tasksui, "/mfe/tasks/*", "HTTP; prefix stripped")
+Rel(nginx, activityui, "/mfe/activity/*", "HTTP; prefix stripped")
+Rel(nginx, auth, "/api/auth and /api/employees")
+Rel(nginx, tasks, "/api/tasks, round-robin")
+Rel(nginx, notifications, "/api/notifications and /ws")
+Rel(nginx, activity, "/api/activity")
+Rel(tasks, auth, "Validate employee", "Bearer REST")
+Rel(tasks, rabbit, "Publish after commit", "AMQP")
+Rel(rabbit, notifications, "Deliver / ACK", "AMQP")
+Rel(tasks, kafka, "Publish taskId-keyed events")
+Rel(kafka, activity, "Consume retailflow-activity group")
+Rel(tasks, faas, "Structured tasks to CSV", "Internal HTTP")
+Rel(auth, authdb, "Own logical database / role")
+Rel(tasks, taskdb, "Own logical database / role")
+Rel(notifications, notificationdb, "Own logical database / role")
+Rel(activity, activitydb, "Own logical database / role")
+note right of shell
+ Shell runs in the browser and imports remotes at runtime.
+ RemoteEntry and chunk requests use Nginx on the same origin.
+end note
+note bottom of notificationdb
+ Four logical databases share one PostgreSQL 17 server.
+ Each has its own public schema and Flyway history.
+end note
+SHOW_LEGEND()
+@enduml

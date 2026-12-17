@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "name": "retailflow-csv",
+    "namespace": "nuclio",
+    "labels": {
+      "nuclio.io/project-name": "retailflow",
+      "app": "retailflow"
+    }
+  },
+  "spec": {
+    "description": "RetailFlow task CSV export",
+    "runtime": "python:3.12",
+    "handler": "handler:handler",
+    "minReplicas": 1,
+    "maxReplicas": 1,
+    "readinessTimeoutSeconds": 180,
+    "resources": {
+      "limits": {
+        "memory": "128Mi",
+        "cpu": "0.5"
+      }
+    },
+    "platform": {
+      "attributes": {
+        "network": "retailflow",
+        "restartPolicy": {
+          "Name": "unless-stopped"
+        }
+      }
+    },
+    "build": {
+      "image": "retailflow-csv:1.0.0",
+      "codeEntryType": "sourceCode"
+    },
+    "triggers": {
+      "http": {
+        "kind": "http",
+        "maxWorkers": 1,
+        "attributes": {
+          "maxRequestBodySize": 4194304,
+          "disablePortPublishing": true
+        }
+      }
+    }
+  }
+}

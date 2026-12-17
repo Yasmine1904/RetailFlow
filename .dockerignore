@@ -1,0 +1,15 @@
+.git
+.idea
+**/target
+**/out
+**/node_modules
+**/dist
+.env
+.local
+secrets
+**/*.pem
+**/*.key
+**/*.p12
+**/__pycache__
+test-results
+*private*
