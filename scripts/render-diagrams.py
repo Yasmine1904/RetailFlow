@@ -40,7 +40,7 @@ def main():
     for source in sources:
         svg=source.with_suffix('.svg')
         if not svg.exists() or 'Syntax Error' in svg.read_text(encoding='utf-8'):raise RuntimeError(f'Invalid render: {source.name}')
-    print(f'Rendered {len(sources)} diagrams using pinned PlantUML/Graphviz and C4-PlantUML; inspect SVGs before publication.')
+    print(f'Rendered {len(sources)} SVG diagrams using pinned PlantUML/Graphviz and C4-PlantUML.')
 
 
 if __name__=='__main__':main()

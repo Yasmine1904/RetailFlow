@@ -6,7 +6,7 @@ RetailFlow example: https://github.com/Yasmine1904/RetailFlow
 
 When Alex assigns a task to Maria, Task Service saves it and sends a notification command. Notification Service consumes the command, saves Maria's inbox entry and pushes it to her browser. This tutorial uses RetailFlow's actual services and code.
 
-Requirements: Java 21, Python 3.12, Node 22.12/npm, OpenSSL and Docker's Linux engine. Follow the README startup steps. The app is at `http://localhost:8080`; RabbitMQ management is at `http://localhost:15672`. Broker credentials are generated in local `.env`. Demo app accounts `alex` and `maria` both use `Demo123!`. Commands run from the checkout. This local revision awaits review/publication before others can clone it.
+Requirements: Java 21, Python 3.12, Node 22.12/npm, OpenSSL and Docker's Linux engine. Follow the README startup steps. The app is at `http://localhost:8080`; RabbitMQ management is at `http://localhost:15672`. Broker credentials are generated in local `.env`. Demo app accounts `alex` and `maria` both use `Demo123!`. Commands run from the checkout.
 
 ```text
 Task transaction

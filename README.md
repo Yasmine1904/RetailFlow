@@ -10,14 +10,14 @@ Four Java 21 / Spring Boot services sit behind Nginx. Task runs as two replicas 
 
 - Docker Desktop with the Linux engine and Compose v2+, four CPUs and about 4.8 GiB VM memory. Measured full-stack snapshots are in TESTING.md. Builds run sequentially.
 - Java 21, OpenSSL, Python 3.12+, Node 22.12+ and npm 10+. Maven Wrapper 3.3.4 uses pinned Maven 3.9.11.
-- Internet access for the initial dependencies/images and an authorized Docker session. No firewall, WSL or global environment changes are needed.
+- Internet access for the initial dependencies/images and permission to run Docker.
 
 ## Start
 
-From the checkout on Windows, select Java 21 for this terminal:
+From the checkout on Windows, select Java 21 for this terminal, replacing the example path with your installation directory:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:JAVA_HOME = 'C:\path\to\jdk-21'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 python scripts/retailflow.py start
 ```
@@ -63,7 +63,7 @@ JWTs stay in browser memory for 60 minutes. A full page reload requires login; i
 Run the expensive checks sequentially. Stop the demo before Testcontainers tests, then restart it before browser/API checks:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:JAVA_HOME = 'C:\path\to\jdk-21'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:MAVEN_USER_HOME = "$PWD\.local\maven-user"
 python scripts/retailflow.py stop
@@ -77,7 +77,7 @@ python scripts/smoke_test.py --brokers --faas-failure
 python scripts/retailflow.py stop
 ```
 
-On Linux/macOS use `sh mvnw` and `python3`. Docker is required for integration tests. TESTING.md distinguishes executed checks from pending checks.
+On Linux/macOS use `sh mvnw` and `python3`. Docker is required for integration tests. TESTING.md records dated results and verification limits.
 
 Normal stop preserves data, queues and event logs. It stops RetailFlow services and its function, leaving Nuclio's shared storage helper alone. PostgreSQL initialization runs only on an empty volume. Editing `.env` does not rotate passwords in existing database/broker volumes; preserve the original credentials or rotate them deliberately. There is no automatic volume reset.
 
@@ -90,7 +90,6 @@ If regional settings make Excel open the file in one column, use **Data → Get 
 ## Troubleshooting
 
 - Docker permission or dependency-download errors: use an authorized terminal and check network access.
-- Git ownership warning: if this checkout is trusted, use a command-scoped exception such as `git -c safe.directory=E:/IdeaProjects/RetailFlow status`.
 - Export fails: check Nuclio readiness and Task logs. Task has no local CSV fallback.
 - Missing notifications: check the inbox, Rabbit queue/DLQ and consumer logs. Persistent REST data recovers missed live pushes.
 - Remote load error: check `/mfe/tasks/remoteEntry.js`, `/mfe/activity/remoteEntry.js` and their chunks. Only shell routes have SPA fallback.
@@ -117,5 +116,3 @@ PowerShell/Linux commands do not need that prefix. The Python smoke script const
 | Tutorial | RabbitMQ tutorial using https://github.com/Yasmine1904/RetailFlow |
 
 This is a localhost HTTP demo. PostgreSQL, brokers and Notification are single instances. Lists are unpaginated. Without an outbox, a crash between task commit and broker publication can lose a notification/event; confirms and consumer idempotency do not provide distributed atomicity or exactly-once delivery.
-
-Changes remain local for review. The unrelated `aissociation-db-1` stays stopped and its data is untouched. GitHub publication is a separate action after review.

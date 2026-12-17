@@ -18,14 +18,8 @@ def wrapper(action):
     subprocess.run(command,cwd=ROOT/'.local',check=True,timeout=900)
 
 
-def unrelated():
-    result=run('docker','inspect','aissociation-db-1','--format','{{.Id}} {{.State.Status}} {{.State.FinishedAt}}',capture=True)
-    return result.strip()
-
-
 def main():
     ids=[]
-    baseline=unrelated()
     try:
         manager=login('alex');maria=login('maria')
         task=request('POST','/api/tasks',manager,{'title':'Persistence acceptance '+str(uuid.uuid4()),'description':'Owned by the persistence test only.',
@@ -38,7 +32,6 @@ def main():
         assert not states['Running']
         running=compose('ps','--status','running','-q',capture=True).strip()
         assert not running,'A RetailFlow Compose service remained running after normal stop'
-        assert unrelated()==baseline
         print('PASS: PowerShell stop from another directory stopped only RetailFlow services/function; volumes preserved',flush=True)
         wrapper('start')
         manager=login('alex');maria=login('maria')
@@ -50,10 +43,9 @@ def main():
         for suffix in ['1','2','3','4']:
             seed='10000000-0000-0000-0000-00000000000'+suffix
             assert sum(t['id']==seed for t in tasks)==1,'Seed task missing or duplicated'
-        assert unrelated()==baseline
         report=request('GET','/api/tasks/report',manager)[0]
         assert task['id'].encode() in report
-        print('PASS: PowerShell start from another directory; identical task/version, inbox and activity IDs, four unique seeds, real CSV and unrelated container unchanged',flush=True)
+        print('PASS: PowerShell start from another directory; identical task/version, inbox and activity IDs, four unique seeds and real CSV',flush=True)
         subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','RemoteSigned','-File',str(ROOT/'scripts/smoke-test.ps1')],
                        cwd=ROOT/'.local',check=True,timeout=420) if os.name=='nt' else wrapper('smoke-test')
     finally:

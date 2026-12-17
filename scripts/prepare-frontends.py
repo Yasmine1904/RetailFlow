@@ -13,4 +13,4 @@ for app in ['shell','tasks-mfe','activity-mfe','e2e']:
     locked=json.loads(lock.read_text(encoding='utf-8')).get('packages',{}).get('',{}) if lock.exists() else {}
     if any(locked.get(key,{})!=manifest.get(key,{}) for key in ['dependencies','devDependencies']):
         subprocess.run([npm,'install','--package-lock-only','--ignore-scripts','--fetch-retries=0','--fetch-timeout=15000'],cwd=folder,check=True,timeout=180)
-print('All frontend lockfiles exist. Review and commit them before publication.')
+print('Frontend lockfiles are ready for npm ci.')
